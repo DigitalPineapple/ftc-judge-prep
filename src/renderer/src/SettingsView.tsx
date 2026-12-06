@@ -85,6 +85,12 @@ export function SettingsView(): React.JSX.Element {
         <span className="muted">{msg}</span>
       </div>
 
+      <h3 style={{ marginTop: 28 }}>Your data</h3>
+      <p className="muted">Sessions, recordings and settings are stored on this computer.</p>
+      <button className="btn" onClick={() => void window.api.openDataFolder()}>
+        Open data folder
+      </button>
+
       <h3 style={{ marginTop: 28 }}>About</h3>
       <p className="muted">
         FTC Judge Prep is an unofficial practice tool and is not affiliated with or endorsed by FIRST. Questions and feedback are

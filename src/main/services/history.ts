@@ -1,6 +1,6 @@
-import { app } from 'electron'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { app, BrowserWindow, dialog, shell } from 'electron'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { join, parse } from 'path'
 import type { InterviewReport, SessionRecord } from '../../shared/types'
 
 const dir = (): string => {
@@ -56,3 +56,37 @@ export function deleteSession(id: string): void {
   rmSync(jsonPath(safeId(id)), { force: true })
   rmSync(videoPath(id), { force: true })
 }
+
+const modeTitle = (r: SessionRecord): string =>
+  r.mode.kind === 'full' ? 'Full interview' : `${r.mode.topic[0].toUpperCase()}${r.mode.topic.slice(1)} pit interview`
+
+const list = (items: string[]): string => (items.length ? items.map((i) => `- ${i}`).join('\n') : '- (none)')
+
+function toMarkdown(r: SessionRecord): string {
+  const out = [`# ${modeTitle(r)}`, `${new Date(r.startedAt).toLocaleString()} · ${Math.round(r.durationSec / 60)} min · ${r.interaction} mode`]
+  if (r.report) {
+    const c = r.report
+    out.push('## Summary', c.summary, '## Strengths', list(c.strengths), '## Improvements', list(c.improvements), '## Practice next', list(c.practiceNext))
+    out.push('## Rubric criteria', c.criteria.map((x) => `- **${x.text}**: ${x.level.replace('_', ' ')}${x.evidence ? ` (${x.evidence})` : ''}`).join('\n'))
+  }
+  out.push('## Transcript', r.turns.map((t) => `**${t.role === 'judge' ? 'Judge' : 'You'}:** ${t.text}`).join('\n\n'))
+  return out.join('\n\n') + '\n'
+}
+
+export async function exportSession(id: string): Promise<string | null> {
+  const rec = getSession(id)
+  if (!rec) throw new Error('Session not found')
+  const win = BrowserWindow.getFocusedWindow() ?? undefined
+  const opts = { defaultPath: `ftc-interview-${rec.startedAt.slice(0, 10)}.md`, filters: [{ name: 'Markdown', extensions: ['md'] }] }
+  const res = win ? await dialog.showSaveDialog(win, opts) : await dialog.showSaveDialog(opts)
+  if (res.canceled || !res.filePath) return null
+  writeFileSync(res.filePath, toMarkdown(rec))
+  if (rec.hasVideo) {
+    const f = parse(res.filePath)
+    copyFileSync(videoPath(id), join(f.dir, `${f.name}.webm`))
+  }
+  shell.showItemInFolder(res.filePath)
+  return res.filePath
+}
+
+export const openDataFolder = (): Promise<string> => shell.openPath(app.getPath('userData'))

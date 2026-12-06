@@ -26,6 +26,8 @@ const api = {
   setSessionReport: (id: string, report: InterviewReport): Promise<void> => ipcRenderer.invoke('history:set-report', { id, report }),
   listSessions: (): Promise<SessionRecord[]> => ipcRenderer.invoke('history:list'),
   sessionVideo: (id: string): Promise<Uint8Array | null> => ipcRenderer.invoke('history:video', id),
+  exportSession: (id: string): Promise<string | null> => ipcRenderer.invoke('history:export', id),
+  openDataFolder: (): Promise<string> => ipcRenderer.invoke('app:open-data'),
   deleteSession: (id: string): Promise<void> => ipcRenderer.invoke('history:delete', id),
   answerFeedback: (questionId: string, answer: string, questionText?: string): Promise<AnswerFeedback> =>
     ipcRenderer.invoke('feedback:answer', { questionId, answer, questionText }),

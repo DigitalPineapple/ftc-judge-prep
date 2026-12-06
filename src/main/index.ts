@@ -14,7 +14,7 @@ import { getSecrets, getSettings, saveSettings } from './services/settings'
 import { chatJson, type LlmConfig } from './services/llm'
 import { nextAction, practiceFollowup } from './services/interview'
 import { answerFeedback, interviewReport } from './services/feedback'
-import { deleteSession, listSessions, saveSession, sessionVideo, setSessionReport } from './services/history'
+import { deleteSession, exportSession, listSessions, openDataFolder, saveSession, sessionVideo, setSessionReport } from './services/history'
 import { assetStatus, downloadAudio, downloadSpeechModel } from './services/assets'
 import { synthesize } from './services/tts'
 import type { FollowupRequest, InterviewMode, InterviewReport, NextRequest, SessionRecord, SettingsInput, Topic, TranscriptTurn } from '../shared/types'
@@ -61,6 +61,11 @@ function createWindow(): void {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
+const safeSessionId = (id: string): string => {
+  if (!/^[\w-]+$/.test(id)) throw new Error('Invalid session id')
+  return id
+}
+
 app.whenReady().then(() => {
   // Set app user model id for windows
   electronApp.setAppUserModelId('org.vibeorbits.ftcjudgeprep')
@@ -115,6 +120,8 @@ app.whenReady().then(() => {
   ipcMain.handle('history:set-report', (_e, a: { id: string; report: InterviewReport }) => setSessionReport(a.id, a.report))
   ipcMain.handle('history:list', () => listSessions())
   ipcMain.handle('history:video', (_e, id: string) => sessionVideo(id))
+  ipcMain.handle('history:export', (_e, id: string) => exportSession(safeSessionId(id)))
+  ipcMain.handle('app:open-data', () => openDataFolder())
   ipcMain.handle('history:delete', (_e, id: string) => deleteSession(id))
   ipcMain.handle('interview:next', (_e, req: NextRequest) => {
     const { cfg, settings } = llmConfig()

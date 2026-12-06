@@ -1,6 +1,6 @@
 {
   "name": "ftc-judge-prep",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Practice FIRST Tech Challenge judging interviews with AI",
   "main": "./out/main/index.js",
   "author": "vibeorbits",

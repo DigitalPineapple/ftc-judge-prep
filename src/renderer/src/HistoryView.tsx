@@ -10,6 +10,7 @@ const title = (r: SessionRecord): string =>
 function Detail({ rec, onBack, onDeleted }: { rec: SessionRecord; onBack: () => void; onDeleted: () => void }): React.JSX.Element {
   const [videoUrl, setVideoUrl] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
+  const [exported, setExported] = useState('')
 
   useEffect(() => {
     let url: string | null = null
@@ -30,6 +31,16 @@ function Detail({ rec, onBack, onDeleted }: { rec: SessionRecord; onBack: () => 
           ← All sessions
         </button>
         <span className="spacer" />
+        {exported && <span className="muted">{exported}</span>}
+        <button
+          className="btn"
+          onClick={async () => {
+            const p = await window.api.exportSession(rec.id)
+            if (p) setExported(`Saved${rec.hasVideo ? ' (with video)' : ''}`)
+          }}
+        >
+          Export
+        </button>
         {confirming ? (
           <>
             <span className="muted">Delete this session{rec.hasVideo ? ' and its video' : ''}?</span>
